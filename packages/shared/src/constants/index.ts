@@ -1,0 +1,5 @@
+export const MAX_SESSIONS_PER_USER = 5;
+export const ACCESS_TOKEN_TTL_DEFAULT = 900;
+export const REFRESH_TOKEN_TTL_DEFAULT = 2592000;
+export const MEDIA_URL_TTL_DEFAULT = 14400;
+export const BODY_LIMIT = 102400; // 100kb

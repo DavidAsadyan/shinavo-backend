@@ -1,0 +1,3025 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Аккаунт создан, письмо отправлено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string",
+                      "example": "u***@example.com"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email или username уже используется"
+          }
+        },
+        "summary": "Регистрация нового пользователя. После регистрации требуется подтверждение email. Аккаунт удаляется через 24 часа если email не подтверждён.",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/verify": {
+      "get": {
+        "operationId": "AuthController_verifyEmail",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "description": "Токен из письма",
+            "schema": {
+              "example": "a1b2c3...",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email подтверждён, возвращает access_token"
+          },
+          "400": {
+            "description": "Токен недействителен или истёк",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "TOKEN_INVALID"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Подтвердить email по токену из письма",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/resend-verification": {
+      "post": {
+        "operationId": "AuthController_resendVerification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Письмо отправлено (если аккаунт существует)"
+          },
+          "429": {
+            "description": "Повторная отправка раз в 60 секунд"
+          }
+        },
+        "summary": "Повторно отправить письмо с подтверждением",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешный вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "accessToken": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Неверные учётные данные"
+          }
+        },
+        "summary": "Вход в аккаунт",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Токен обновлён",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "accessToken": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refresh token отсутствует или недействителен"
+          }
+        },
+        "security": [
+          {
+            "refresh_token": []
+          }
+        ],
+        "summary": "Обновление access token через refresh cookie",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Сессия завершена"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Выход из текущей сессии",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/logout-all": {
+      "post": {
+        "operationId": "AuthController_logoutAll",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Все сессии завершены"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Выход из всех сессий кроме текущей",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/sessions": {
+      "get": {
+        "operationId": "AuthController_getSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Список сессий"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Список активных сессий пользователя",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/sessions/{id}": {
+      "delete": {
+        "operationId": "AuthController_revokeSession",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Сессия отозвана"
+          },
+          "404": {
+            "description": "Сессия не найдена"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Отозвать конкретную сессию",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/anime": {
+      "get": {
+        "operationId": "CatalogController_listAnime",
+        "parameters": [
+          {
+            "name": "genre",
+            "required": false,
+            "in": "query",
+            "description": "Жанры через запятую (ID)",
+            "schema": {
+              "example": "action,romance",
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "Год выпуска",
+            "schema": {
+              "example": 2023,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Статус аниме",
+            "schema": {
+              "example": "ongoing",
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Тип аниме",
+            "schema": {
+              "example": "tv",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Курсор для пагинации (base64)",
+            "schema": {
+              "example": "eyJpZCI6IjEyMyJ9",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Количество результатов на страницу",
+            "schema": {
+              "minimum": 1,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список аниме с курсором"
+          }
+        },
+        "summary": "Список аниме с фильтрацией и пагинацией",
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/anime/{slug}": {
+      "get": {
+        "operationId": "CatalogController_getAnime",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "description": "URL-slug аниме",
+            "schema": {
+              "example": "naruto",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Детали аниме"
+          },
+          "404": {
+            "description": "Аниме не найдено"
+          }
+        },
+        "summary": "Получить детали аниме по slug",
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/anime/{slug}/releases": {
+      "get": {
+        "operationId": "CatalogController_getReleases",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "description": "URL-slug аниме",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список релизов"
+          }
+        },
+        "summary": "Релизы (озвучки/субтитры) для аниме",
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/anime/{slug}/releases/{releaseId}/episodes": {
+      "get": {
+        "operationId": "CatalogController_getEpisodes",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "description": "URL-slug аниме",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "releaseId",
+            "required": true,
+            "in": "path",
+            "description": "UUID релиза",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список эпизодов"
+          }
+        },
+        "summary": "Эпизоды конкретного релиза",
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/search": {
+      "get": {
+        "operationId": "CatalogController_search",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "description": "Поисковый запрос",
+            "schema": {
+              "example": "Naruto",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Номер страницы",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Результатов на страницу",
+            "schema": {
+              "minimum": 1,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Результаты поиска"
+          }
+        },
+        "summary": "Полнотекстовый поиск аниме через Typesense",
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/episodes/{id}/stream": {
+      "get": {
+        "operationId": "StreamController_getStreamUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID эпизода",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Media-Source",
+            "in": "header",
+            "description": "stale — если URL взят из устаревшего кэша",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed stream URL. Заголовок X-Media-Source: stale означает устаревший кэш.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "example": "https://media.example.com/episode.m3u8?token=abc"
+                    },
+                    "warning": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "Using cached URL from provider"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Не авторизован"
+          },
+          "404": {
+            "description": "Эпизод не найден"
+          },
+          "503": {
+            "description": "Медиапровайдер недоступен"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Получить signed URL для стриминга эпизода",
+        "tags": [
+          "Episodes"
+        ]
+      }
+    },
+    "/api/admin/parser/trigger/{providerId}": {
+      "post": {
+        "operationId": "ParserController_trigger",
+        "parameters": [
+          {
+            "name": "providerId",
+            "required": true,
+            "in": "path",
+            "description": "ID провайдера",
+            "schema": {
+              "example": "anilibria",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Задача поставлена в очередь"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Запустить ручной fetch для провайдера (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/parser/status": {
+      "get": {
+        "operationId": "ParserController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Статус парсера"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Статус парсера: очереди, circuit breakers, кэш (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/parser/dead-jobs": {
+      "get": {
+        "operationId": "ParserController_deadJobs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Dead letter jobs"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Список задач в dead letter queue (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/parser/retry/{jobId}": {
+      "post": {
+        "operationId": "ParserController_retryJob",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "description": "ID задачи",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Задача поставлена на повтор"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Перезапустить задачу из dead letter queue (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/progress/{episodeId}": {
+      "put": {
+        "operationId": "WatchProgressController_upsert",
+        "parameters": [
+          {
+            "name": "episodeId",
+            "required": true,
+            "in": "path",
+            "description": "UUID эпизода",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProgressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Прогресс сохранён"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Сохранить/обновить прогресс просмотра эпизода",
+        "tags": [
+          "Watch Progress"
+        ]
+      },
+      "get": {
+        "operationId": "WatchProgressController_getProgress",
+        "parameters": [
+          {
+            "name": "episodeId",
+            "required": true,
+            "in": "path",
+            "description": "UUID эпизода",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Прогресс просмотра"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Получить прогресс по конкретному эпизоду",
+        "tags": [
+          "Watch Progress"
+        ]
+      }
+    },
+    "/api/progress/history": {
+      "get": {
+        "operationId": "WatchProgressController_getHistory",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Курсор пагинации",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Лимит результатов",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "История просмотра"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "История просмотра пользователя",
+        "tags": [
+          "Watch Progress"
+        ]
+      }
+    },
+    "/api/watch-party": {
+      "post": {
+        "operationId": "WatchPartyController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Комната создана"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Создать комнату совместного просмотра",
+        "tags": [
+          "Watch Party"
+        ]
+      }
+    },
+    "/api/watch-party/public": {
+      "get": {
+        "operationId": "WatchPartyController_listPublic",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список публичных комнат"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Список публичных комнат",
+        "tags": [
+          "Watch Party"
+        ]
+      }
+    },
+    "/api/watch-party/{id}": {
+      "get": {
+        "operationId": "WatchPartyController_getRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID комнаты",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Детали комнаты"
+          },
+          "404": {
+            "description": "Комната не найдена"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Получить детали комнаты",
+        "tags": [
+          "Watch Party"
+        ]
+      },
+      "delete": {
+        "operationId": "WatchPartyController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID комнаты",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Комната удалена"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Удалить комнату (host only)",
+        "tags": [
+          "Watch Party"
+        ]
+      }
+    },
+    "/api/watch-party/{id}/join": {
+      "post": {
+        "operationId": "WatchPartyController_join",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID комнаты",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinRoomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешно вошёл"
+          },
+          "403": {
+            "description": "Неверный invite код"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Войти в комнату (с invite кодом для приватных)",
+        "tags": [
+          "Watch Party"
+        ]
+      }
+    },
+    "/api/watch-party/{id}/leave": {
+      "post": {
+        "operationId": "WatchPartyController_leave",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID комнаты",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Покинул комнату"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Выйти из комнаты",
+        "tags": [
+          "Watch Party"
+        ]
+      }
+    },
+    "/api/watch-party/{id}/roles/{userId}": {
+      "patch": {
+        "operationId": "WatchPartyController_changeRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID комнаты",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "UUID пользователя",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Роль изменена"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Изменить роль участника (host only)",
+        "tags": [
+          "Watch Party"
+        ]
+      }
+    },
+    "/api/dm/conversations": {
+      "get": {
+        "operationId": "DmController_getConversations",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список диалогов"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Список диалогов пользователя",
+        "tags": [
+          "Direct Messages"
+        ]
+      }
+    },
+    "/api/dm/conversations/{id}/messages": {
+      "get": {
+        "operationId": "DmController_getMessages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID диалога",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сообщения диалога"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Сообщения в диалоге",
+        "tags": [
+          "Direct Messages"
+        ]
+      }
+    },
+    "/api/dm/{userId}": {
+      "post": {
+        "operationId": "DmController_startConversation",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "UUID получателя",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConversationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Диалог создан / сообщение отправлено"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Начать диалог с пользователем или отправить сообщение",
+        "tags": [
+          "Direct Messages"
+        ]
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "operationId": "NotificationsController_getNotifications",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список уведомлений"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Список уведомлений пользователя",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/notifications/read": {
+      "post": {
+        "operationId": "NotificationsController_markAsRead",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadNotificationsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Уведомления отмечены"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Отметить уведомления как прочитанные",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/notifications/unread-count": {
+      "get": {
+        "operationId": "NotificationsController_getUnreadCount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "count": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Количество непрочитанных уведомлений",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/moderation/ban/{userId}": {
+      "post": {
+        "operationId": "ModerationController_banUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "UUID пользователя",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Пользователь заблокирован"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Заблокировать пользователя (moderator/admin)",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/unban/{userId}": {
+      "post": {
+        "operationId": "ModerationController_unbanUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "UUID пользователя",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Пользователь разблокирован"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Разблокировать пользователя",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/comments/{id}": {
+      "delete": {
+        "operationId": "ModerationController_deleteComment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID комментария",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Комментарий удалён"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Удалить комментарий",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/rooms/{id}/close": {
+      "post": {
+        "operationId": "ModerationController_closeRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID комнаты",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Комната закрыта"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Принудительно закрыть комнату просмотра",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/moderation/logs": {
+      "get": {
+        "operationId": "ModerationController_getLogs",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "moderator_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Журнал модерации"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Журнал действий модераторов",
+        "tags": [
+          "Moderation"
+        ]
+      }
+    },
+    "/api/lists": {
+      "get": {
+        "operationId": "UserListsController_getList",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список аниме пользователя"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Получить список аниме пользователя",
+        "tags": [
+          "User Lists"
+        ]
+      }
+    },
+    "/api/lists/{animeId}": {
+      "put": {
+        "operationId": "UserListsController_upsert",
+        "parameters": [
+          {
+            "name": "animeId",
+            "required": true,
+            "in": "path",
+            "description": "UUID аниме",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateListDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Запись обновлена"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Добавить/обновить аниме в списке (watching/planned/completed/dropped/on_hold)",
+        "tags": [
+          "User Lists"
+        ]
+      },
+      "delete": {
+        "operationId": "UserListsController_remove",
+        "parameters": [
+          {
+            "name": "animeId",
+            "required": true,
+            "in": "path",
+            "description": "UUID аниме",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Запись удалена"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Удалить аниме из списка",
+        "tags": [
+          "User Lists"
+        ]
+      }
+    },
+    "/api/recommendations/feed": {
+      "get": {
+        "operationId": "RecommendationsController_getFeed",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Курсор пагинации (base64)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Лента рекомендаций"
+          }
+        },
+        "summary": "Персонализированная лента рекомендаций (авторизация опциональна)",
+        "tags": [
+          "Recommendations"
+        ]
+      }
+    },
+    "/api/recommendations/similar/{animeId}": {
+      "get": {
+        "operationId": "RecommendationsController_getSimilar",
+        "parameters": [
+          {
+            "name": "animeId",
+            "required": true,
+            "in": "path",
+            "description": "UUID аниме",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список похожих аниме"
+          }
+        },
+        "summary": "Похожие аниме на основе косинусного сходства",
+        "tags": [
+          "Recommendations"
+        ]
+      }
+    },
+    "/api/profiles/{username}": {
+      "get": {
+        "operationId": "ProfileController_getProfile",
+        "parameters": [
+          {
+            "name": "username",
+            "required": true,
+            "in": "path",
+            "description": "Username пользователя",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Профиль пользователя"
+          },
+          "404": {
+            "description": "Профиль не найден"
+          }
+        },
+        "summary": "Получить публичный профиль пользователя",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/profiles/me": {
+      "patch": {
+        "operationId": "ProfileController_updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Профиль обновлён"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Обновить свой профиль",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/profiles/me/avatar": {
+      "post": {
+        "operationId": "ProfileController_uploadAvatar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Аватар загружен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "avatar_url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Неверный формат или превышен размер файла"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Загрузить аватар (multipart/form-data, поле: file, макс 5 MB)",
+        "tags": [
+          "Profile"
+        ]
+      },
+      "delete": {
+        "operationId": "ProfileController_deleteAvatar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Аватар удалён"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Удалить аватар",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/profiles/me/banner": {
+      "post": {
+        "operationId": "ProfileController_uploadBanner",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Баннер загружен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "banner_url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Неверный формат или превышен размер файла"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Загрузить баннер профиля (multipart/form-data, поле: file, макс 10 MB)",
+        "tags": [
+          "Profile"
+        ]
+      },
+      "delete": {
+        "operationId": "ProfileController_deleteBanner",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Баннер удалён"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Удалить баннер профиля",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/profiles/{username}/stats": {
+      "get": {
+        "operationId": "ProfileController_getProfileStats",
+        "parameters": [
+          {
+            "name": "username",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Статистика просмотра"
+          },
+          "403": {
+            "description": "Профиль приватный"
+          }
+        },
+        "summary": "Публичная статистика профиля (только если профиль открытый)",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/profiles/{username}/friends": {
+      "get": {
+        "operationId": "ProfileController_getProfileFriends",
+        "parameters": [
+          {
+            "name": "username",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список друзей"
+          },
+          "403": {
+            "description": "Профиль приватный"
+          }
+        },
+        "summary": "Список друзей публичного профиля",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/account/me": {
+      "get": {
+        "operationId": "AccountController_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Данные пользователя с профилем и контактами"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Получить полные данные текущего пользователя",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/account/stats": {
+      "get": {
+        "operationId": "AccountController_getStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Статистика просмотра"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Статистика просмотра текущего пользователя",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/account/username": {
+      "patch": {
+        "operationId": "AccountController_updateUsername",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUsernameDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Никнейм изменён"
+          },
+          "409": {
+            "description": "Никнейм уже занят",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "USERNAME_TAKEN"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Изменить никнейм",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/account/email": {
+      "patch": {
+        "operationId": "AccountController_updateEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Email обновлён"
+          },
+          "401": {
+            "description": "Неверный пароль"
+          },
+          "409": {
+            "description": "Email уже занят",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "EMAIL_TAKEN"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Изменить email (требует текущий пароль, завершает другие сессии)",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/account/phone": {
+      "patch": {
+        "operationId": "AccountController_updatePhone",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePhoneDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Телефон обновлён"
+          },
+          "409": {
+            "description": "Номер уже занят",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "PHONE_TAKEN"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Обновить номер телефона (null — удалить)",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/account/telegram": {
+      "patch": {
+        "operationId": "AccountController_updateTelegram",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTelegramDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Telegram обновлён"
+          },
+          "409": {
+            "description": "Telegram уже занят",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "TELEGRAM_TAKEN"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Обновить Telegram username (null — удалить, без @)",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/account/password": {
+      "patch": {
+        "operationId": "AccountController_updatePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Пароль изменён"
+          },
+          "401": {
+            "description": "Неверный текущий пароль"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Изменить пароль (завершает другие сессии)",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/friends": {
+      "get": {
+        "operationId": "FriendsController_getFriends",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "accepted",
+                "pending_incoming",
+                "pending_outgoing"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список с курсором"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Список друзей / входящих / исходящих запросов",
+        "tags": [
+          "Friends"
+        ]
+      }
+    },
+    "/api/friends/count": {
+      "get": {
+        "operationId": "FriendsController_getCount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "accepted": {
+                      "type": "number"
+                    },
+                    "pending_incoming": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Количество друзей и входящих запросов",
+        "tags": [
+          "Friends"
+        ]
+      }
+    },
+    "/api/friends/request/{userId}": {
+      "post": {
+        "operationId": "FriendsController_sendRequest",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "UUID пользователя",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Запрос отправлен"
+          },
+          "403": {
+            "description": "Пользователь заблокирован"
+          },
+          "409": {
+            "description": "Запрос уже существует"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Отправить запрос в друзья",
+        "tags": [
+          "Friends"
+        ]
+      }
+    },
+    "/api/friends/accept/{userId}": {
+      "post": {
+        "operationId": "FriendsController_acceptRequest",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "UUID пользователя (который отправил запрос)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Запрос принят"
+          },
+          "404": {
+            "description": "Запрос не найден"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Принять запрос в друзья",
+        "tags": [
+          "Friends"
+        ]
+      }
+    },
+    "/api/friends/decline/{userId}": {
+      "post": {
+        "operationId": "FriendsController_declineRequest",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "UUID пользователя (который отправил запрос)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Запрос отклонён"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Отклонить запрос в друзья",
+        "tags": [
+          "Friends"
+        ]
+      }
+    },
+    "/api/friends/block/{userId}": {
+      "post": {
+        "operationId": "FriendsController_blockUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "UUID пользователя",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Пользователь заблокирован"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Заблокировать пользователя",
+        "tags": [
+          "Friends"
+        ]
+      }
+    },
+    "/api/friends/unblock/{userId}": {
+      "post": {
+        "operationId": "FriendsController_unblockUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "UUID пользователя",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Пользователь разблокирован"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Разблокировать пользователя",
+        "tags": [
+          "Friends"
+        ]
+      }
+    },
+    "/api/friends/{userId}": {
+      "delete": {
+        "operationId": "FriendsController_removeFriend",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "UUID пользователя",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Удалено"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Удалить из друзей / отозвать запрос",
+        "tags": [
+          "Friends"
+        ]
+      }
+    },
+    "/api/_ws-docs/watch-party/playback-sync": {
+      "get": {
+        "description": "Событие синхронизации воспроизведения. Отправляется хостом, рассылается всем участникам комнаты.\n\n**Namespace:** `/watch-party`\n**Event (emit):** `playback:sync`\n**Event (receive):** `playback:sync`",
+        "operationId": "WebSocketDocsController_wsPlaybackSync",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WsPlaybackSyncPayload"
+                }
+              }
+            }
+          }
+        },
+        "summary": "[WS] watch-party → playback:sync",
+        "tags": [
+          "WebSocket Events"
+        ]
+      }
+    },
+    "/api/_ws-docs/watch-party/chat-message": {
+      "get": {
+        "description": "Сообщение в чате комнаты просмотра.\n\n**Namespace:** `/watch-party`\n**Event (emit):** `chat:message`\n**Event (receive):** `chat:message`",
+        "operationId": "WebSocketDocsController_wsChatMessage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WsChatMessagePayload"
+                }
+              }
+            }
+          }
+        },
+        "summary": "[WS] watch-party → chat:message",
+        "tags": [
+          "WebSocket Events"
+        ]
+      }
+    },
+    "/api/_ws-docs/watch-party/user-joined": {
+      "get": {
+        "description": "Уведомление о входе/выходе участника.\n\n**Namespace:** `/watch-party`\n**Event (receive):** `user:joined` | `user:left`",
+        "operationId": "WebSocketDocsController_wsUserJoined",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WsUserJoinedPayload"
+                }
+              }
+            }
+          }
+        },
+        "summary": "[WS] watch-party → user:joined / user:left",
+        "tags": [
+          "WebSocket Events"
+        ]
+      }
+    },
+    "/api/_ws-docs/dm/message-new": {
+      "get": {
+        "description": "Новое личное сообщение.\n\n**Namespace:** `/dm`\n**Event (emit):** `message:send` `{ conversationId, text }`\n**Event (receive):** `message:new`",
+        "operationId": "WebSocketDocsController_wsDmMessage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WsDmMessagePayload"
+                }
+              }
+            }
+          }
+        },
+        "summary": "[WS] dm → message:new",
+        "tags": [
+          "WebSocket Events"
+        ]
+      }
+    },
+    "/api/_ws-docs/notifications/new": {
+      "get": {
+        "description": "Push-уведомление в реальном времени.\n\n**Namespace:** `/notifications`\n**Event (receive):** `notification:new`",
+        "operationId": "WebSocketDocsController_wsNotification",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WsNotificationPayload"
+                }
+              }
+            }
+          }
+        },
+        "summary": "[WS] notifications → notification:new",
+        "tags": [
+          "WebSocket Events"
+        ]
+      }
+    },
+    "/api/_ws-docs/progress/update": {
+      "get": {
+        "description": "Обновление прогресса просмотра (debounced, каждые 5 сек).\n\n**Namespace:** `/progress`\n**Event (emit):** `progress:update`\n**Event (receive):** `progress:saved` | `progress:error`",
+        "operationId": "WebSocketDocsController_wsProgress",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WsProgressPayload"
+                }
+              }
+            }
+          }
+        },
+        "summary": "[WS] progress → progress:update",
+        "tags": [
+          "WebSocket Events"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Shinavo Backend API",
+    "description": "REST API для аниме-платформы Shinavo. Документация включает все эндпоинты: аутентификация, каталог, стриминг, пользовательские списки, комментарии, вечеринки просмотра, рекомендации, модерация и административные операции.",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Регистрация, вход, управление сессиями и устройствами"
+    },
+    {
+      "name": "Catalog",
+      "description": "Поиск и просмотр аниме-каталога"
+    },
+    {
+      "name": "Episodes",
+      "description": "Эпизоды и получение signed stream URL"
+    },
+    {
+      "name": "Stream",
+      "description": "Стриминг медиаконтента"
+    },
+    {
+      "name": "Watch Progress",
+      "description": "Прогресс просмотра пользователя"
+    },
+    {
+      "name": "User Lists",
+      "description": "Списки аниме пользователя (watching/planned/completed/etc.)"
+    },
+    {
+      "name": "Comments",
+      "description": "Комментарии к эпизодам"
+    },
+    {
+      "name": "Watch Party",
+      "description": "Совместный просмотр в реальном времени"
+    },
+    {
+      "name": "Direct Messages",
+      "description": "Личные сообщения между пользователями"
+    },
+    {
+      "name": "Notifications",
+      "description": "Уведомления пользователя"
+    },
+    {
+      "name": "Recommendations",
+      "description": "Персонализированные рекомендации аниме"
+    },
+    {
+      "name": "Moderation",
+      "description": "Инструменты модерации контента"
+    },
+    {
+      "name": "Admin",
+      "description": "Административные операции и мониторинг парсеров"
+    },
+    {
+      "name": "Profile",
+      "description": "Публичные профили, аватар, баннер, статистика"
+    },
+    {
+      "name": "Account",
+      "description": "Редактирование аккаунта: никнейм, email, телефон, Telegram, пароль"
+    },
+    {
+      "name": "Friends",
+      "description": "Система друзей: добавить, принять, удалить, блокировка"
+    },
+    {
+      "name": "WebSocket Events",
+      "description": "Документация событий WebSocket (только для справки)"
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "access-token": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "in": "header"
+      }
+    },
+    "schemas": {
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          },
+          "username": {
+            "type": "string",
+            "example": "john_doe",
+            "minLength": 3,
+            "maxLength": 32
+          },
+          "password": {
+            "type": "string",
+            "example": "securePassword123",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "deviceName": {
+            "type": "string",
+            "example": "Chrome on Windows",
+            "maxLength": 128
+          },
+          "deviceType": {
+            "type": "string",
+            "enum": [
+              "web",
+              "ios",
+              "android",
+              "tv"
+            ],
+            "example": "web"
+          },
+          "fingerprint": {
+            "type": "string",
+            "example": "abc123fingerprint",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "email",
+          "username",
+          "password",
+          "deviceName",
+          "deviceType",
+          "fingerprint"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request"
+          },
+          "message": {
+            "example": "Validation failed",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "statusCode",
+          "error",
+          "message"
+        ]
+      },
+      "ResendVerificationDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "securePassword123",
+            "maxLength": 128
+          },
+          "deviceName": {
+            "type": "string",
+            "example": "Chrome on Windows",
+            "maxLength": 128
+          },
+          "deviceType": {
+            "type": "string",
+            "enum": [
+              "web",
+              "ios",
+              "android",
+              "tv"
+            ],
+            "example": "web"
+          },
+          "fingerprint": {
+            "type": "string",
+            "example": "abc123fingerprint",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "deviceName",
+          "deviceType",
+          "fingerprint"
+        ]
+      },
+      "UpdateProgressDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateRoomDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "JoinRoomDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ChangeRoleDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "StartConversationDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ReadNotificationsDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ModerationActionDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateListDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "example": "Аниме Фан",
+            "maxLength": 64
+          },
+          "bio": {
+            "type": "string",
+            "example": "Смотрю аниме с 2010 года",
+            "maxLength": 500
+          },
+          "is_public": {
+            "type": "boolean",
+            "example": true
+          },
+          "preferred_genres": {
+            "example": [
+              1,
+              4,
+              7
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "UpdateUsernameDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "example": "new_username",
+            "description": "3-32 символа: a-z, 0-9, _, -"
+          }
+        },
+        "required": [
+          "username"
+        ]
+      },
+      "UpdateEmailDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "new@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "myCurrentPassword"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "UpdatePhoneDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "object",
+            "example": "+79991234567",
+            "nullable": true,
+            "description": "Формат E.164 или null для удаления"
+          }
+        }
+      },
+      "UpdateTelegramDto": {
+        "type": "object",
+        "properties": {
+          "telegram": {
+            "type": "object",
+            "example": "animefan42",
+            "nullable": true,
+            "description": "Username без @, 5-32 символа: a-z, 0-9, _"
+          }
+        }
+      },
+      "UpdatePasswordDto": {
+        "type": "object",
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "example": "currentPassword123"
+          },
+          "new_password": {
+            "type": "string",
+            "example": "newPassword456",
+            "minLength": 8,
+            "description": "Минимум 8 символов, хотя бы 1 цифра"
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ]
+      },
+      "WsPlaybackSyncPayload": {
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "string",
+            "example": "room-uuid-123"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "play",
+              "pause",
+              "seek"
+            ],
+            "example": "play"
+          },
+          "position": {
+            "type": "number",
+            "example": 142.5,
+            "description": "Позиция в секундах"
+          },
+          "userId": {
+            "type": "string",
+            "example": "user-uuid-456"
+          }
+        },
+        "required": [
+          "roomId",
+          "action",
+          "position",
+          "userId"
+        ]
+      },
+      "WsChatMessagePayload": {
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "string",
+            "example": "room-uuid-123"
+          },
+          "text": {
+            "type": "string",
+            "example": "Это было эпично!"
+          },
+          "userId": {
+            "type": "string",
+            "example": "user-uuid-456"
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-03-31T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "roomId",
+          "text",
+          "userId",
+          "timestamp"
+        ]
+      },
+      "WsUserJoinedPayload": {
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "string",
+            "example": "room-uuid-123"
+          },
+          "userId": {
+            "type": "string",
+            "example": "user-uuid-456"
+          },
+          "username": {
+            "type": "string",
+            "example": "john_doe"
+          }
+        },
+        "required": [
+          "roomId",
+          "userId",
+          "username"
+        ]
+      },
+      "WsDmMessagePayload": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "example": "conv-uuid-789"
+          },
+          "text": {
+            "type": "string",
+            "example": "Привет!"
+          },
+          "senderId": {
+            "type": "string",
+            "example": "user-uuid-456"
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-03-31T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "conversationId",
+          "text",
+          "senderId",
+          "timestamp"
+        ]
+      },
+      "WsNotificationPayload": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "notif-uuid-001"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "new_episode",
+              "friend_request",
+              "system"
+            ],
+            "example": "new_episode"
+          },
+          "body": {
+            "type": "string",
+            "example": "Вышел новый эпизод Naruto!"
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-03-31T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "body",
+          "createdAt"
+        ]
+      },
+      "WsProgressPayload": {
+        "type": "object",
+        "properties": {
+          "episodeId": {
+            "type": "string",
+            "example": "episode-uuid-111"
+          },
+          "position": {
+            "type": "number",
+            "example": 142,
+            "description": "Позиция в секундах"
+          },
+          "completed": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "episodeId",
+          "position",
+          "completed"
+        ]
+      }
+    }
+  }
+}

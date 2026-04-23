@@ -1,0 +1,32 @@
+{
+  "name": "shinavo-backend",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "start:dev": "pnpm --filter @shinavo/api run start:dev",
+    "start:prod": "pnpm --filter @shinavo/api run start:prod",
+    "build": "pnpm --filter @shinavo/api run build",
+    "lint": "pnpm --filter @shinavo/api run lint",
+    "test": "pnpm --filter @shinavo/api run test",
+    "prisma:generate": "prisma generate --schema=prisma/schema.prisma",
+    "prisma:migrate": "prisma migrate dev --schema=prisma/schema.prisma",
+    "prisma:studio": "prisma studio --schema=prisma/schema.prisma"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "@prisma/client",
+      "@prisma/engines",
+      "@swc/core",
+      "argon2",
+      "prisma"
+    ]
+  },
+  "devDependencies": {
+    "prisma": "^6.6.0",
+    "typescript": "^5.7.3"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.2"
+  }
+}

@@ -1,0 +1,664 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+// ─── Enums ─────────────────────────────────────────────
+
+enum UserRole {
+  user
+  moderator
+  admin
+}
+
+enum DeviceType {
+  web
+  ios
+  android
+  tv
+}
+
+enum AnimeType {
+  tv
+  movie
+  ova
+  ona
+  special
+}
+
+enum AnimeStatus {
+  ongoing
+  released
+  announced
+}
+
+enum AnimeSeason {
+  winter
+  spring
+  summer
+  fall
+}
+
+enum ReleaseQuality {
+  q480p  @map("480p")
+  q720p  @map("720p")
+  q1080p @map("1080p")
+  q4k    @map("4k")
+}
+
+enum MediaSource {
+  dedicated
+  s3
+  external
+}
+
+enum ListStatus {
+  watching
+  planned
+  completed
+  dropped
+  on_hold
+}
+
+enum CommentTargetType {
+  anime
+  episode
+  profile
+}
+
+enum RoomStatus {
+  waiting
+  playing
+  paused
+  ended
+}
+
+enum MemberRole {
+  host
+  co_host
+  viewer
+}
+
+enum MessageType {
+  text
+  image
+  system
+}
+
+enum SignalType {
+  watch
+  complete
+  rate
+  list_add
+  search
+}
+
+enum FriendshipStatus {
+  pending
+  accepted
+  declined
+  blocked
+}
+
+// ─── Models ────────────────────────────────────────────
+
+model User {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email             String   @unique @db.VarChar(255)
+  username          String   @unique @db.VarChar(32)
+  passwordHash      String   @map("password_hash") @db.VarChar(255)
+  role              UserRole @default(user)
+  isBanned          Boolean  @default(false) @map("is_banned")
+  isEmailVerified   Boolean  @default(false) @map("is_email_verified")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  sessions              Session[]
+  devices               Device[]
+  profile               Profile?
+  contacts              UserContact?
+  emailVerificationToken EmailVerificationToken?
+  watchProgress         WatchProgress[]
+  userLists             UserList[]
+  comments              Comment[]
+  hostedRooms           WatchPartyRoom[]     @relation("HostedRooms")
+  roomMemberships       RoomMember[]
+  sentMessages          Message[]
+  notifications         Notification[]
+  moderationActions     ModerationLog[]
+  recommendationSignals RecommendationSignal[]
+  conversationsAs1      Conversation[]       @relation("Participant1")
+  conversationsAs2      Conversation[]       @relation("Participant2")
+  messageStatuses       MessageStatus[]
+  friendshipsRequested  Friendship[]         @relation("FriendshipRequester")
+  friendshipsReceived   Friendship[]         @relation("FriendshipAddressee")
+  watchSessions         WatchSession[]
+  episodeWatchStatuses  EpisodeWatchStatus[]
+  userStatDailies       UserStatDaily[]
+  xpLogs                XpLog[]
+  userLevel             UserLevel?
+
+  @@index([email], map: "idx_users_email")
+  @@index([username], map: "idx_users_username")
+  @@map("users")
+}
+
+model Session {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  refreshTokenHash String    @map("refresh_token_hash") @db.VarChar(255)
+  deviceId         String    @map("device_id") @db.Uuid
+  ipAddress        String    @map("ip_address") @db.VarChar(45)
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_sessions_user_id")
+  @@index([expiresAt], map: "idx_sessions_expires")
+  @@map("sessions")
+}
+
+model Device {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String     @map("user_id") @db.Uuid
+  deviceName   String     @map("device_name") @db.VarChar(128)
+  deviceType   DeviceType @map("device_type")
+  fingerprint  String     @db.VarChar(255)
+  lastActiveAt DateTime   @default(now()) @map("last_active_at") @db.Timestamptz
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions Session[]
+
+  @@unique([userId, fingerprint], map: "idx_devices_fingerprint")
+  @@index([userId], map: "idx_devices_user_id")
+  @@map("devices")
+}
+
+model Profile {
+  userId          String   @id @map("user_id") @db.Uuid
+  displayName     String?  @map("display_name") @db.VarChar(64)
+  avatarUrl       String?  @map("avatar_url") @db.VarChar(512)
+  bannerUrl       String?  @map("banner_url") @db.VarChar(512)
+  bio             String?  @db.VarChar(500)
+  isPublic        Boolean  @default(true) @map("is_public")
+  preferredGenres Int[]    @default([]) @map("preferred_genres") @db.SmallInt
+  totalWatchSec   Int      @default(0) @map("total_watch_sec")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model UserContact {
+  userId    String    @id @map("user_id") @db.Uuid
+  phone     String?   @unique @db.VarChar(20)
+  telegram  String?   @unique @db.VarChar(64)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_contacts")
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  token     String   @unique @db.VarChar(128)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt], map: "idx_email_tokens_expiry")
+  @@map("email_verification_tokens")
+}
+
+model Friendship {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requesterId String           @map("requester_id") @db.Uuid
+  addresseeId String           @map("addressee_id") @db.Uuid
+  status      FriendshipStatus
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+
+  requester User @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee User @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId], map: "idx_friendships_unique_pair")
+  @@index([requesterId, status], map: "idx_friendships_requester")
+  @@index([addresseeId, status], map: "idx_friendships_addressee")
+  @@map("friendships")
+}
+
+model Anime {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  titleRu         String       @map("title_ru") @db.VarChar(255)
+  titleEn         String?      @map("title_en") @db.VarChar(255)
+  titleOriginal   String?      @map("title_original") @db.VarChar(255)
+  titleRomanji    String?      @map("title_romanji") @db.VarChar(255)
+  slug            String       @unique @db.VarChar(255)
+  type            AnimeType
+  status          AnimeStatus
+  genres          Int[]        @default([]) @db.SmallInt
+  year            Int?         @db.SmallInt
+  season          AnimeSeason?
+  description     String?      @db.Text
+  note            String?      @db.Text
+  posterUrl       String?      @map("poster_url") @db.VarChar(512)
+  screenshots     String[]     @default([]) @map("screenshots")
+  ratingScore     Decimal?     @default(0) @map("rating_score") @db.Decimal(3, 2)
+  ratingCount     Int          @default(0) @map("rating_count")
+  ratingVotes     Int          @default(0) @map("rating_votes")
+  externalIds     Json?        @default("{}") @map("external_ids") @db.JsonB
+  externalJsonId  Int?         @unique @map("external_json_id")
+  country         String?      @db.VarChar(64)
+  studio          String?      @db.VarChar(255)
+  director        String?      @db.VarChar(255)
+  author          String?      @db.VarChar(255)
+  source          String?      @db.VarChar(64)
+  episodesCount   Int?         @map("episodes_count") @db.SmallInt
+  durationMin     Int?         @map("duration_min") @db.SmallInt
+  broadcast       Int          @default(0) @db.SmallInt
+  airDay          String?      @map("air_day") @db.VarChar(16)
+  franchiseId     Int?         @map("franchise_id")
+  franchiseName   String?      @map("franchise_name") @db.VarChar(128)
+  dubbingInfo     Json         @default("[]") @map("dubbing_info") @db.JsonB
+  relatedIds      Int[]        @default([]) @map("related_ids")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  releases              Release[]
+  userLists             UserList[]
+  recommendationSignals RecommendationSignal[]
+  similaritiesFrom      AnimeSimilarity[]      @relation("SimilarityFrom")
+  similaritiesTo        AnimeSimilarity[]      @relation("SimilarityTo")
+  animeGenres           AnimeGenre[]
+  watchSessions         WatchSession[]
+
+  @@index([slug], map: "idx_anime_slug")
+  @@index([status], map: "idx_anime_status")
+  @@index([genres], map: "idx_anime_genres", type: Gin)
+  @@index([externalIds], map: "idx_anime_external_ids", type: Gin)
+  @@index([year, season], map: "idx_anime_year_season")
+  @@index([externalJsonId], map: "idx_anime_external_json_id")
+  @@map("anime")
+}
+
+model Genre {
+  id    Int    @id @default(autoincrement())
+  name  String @unique @db.VarChar(128)
+  slug  String @unique @db.VarChar(128)
+  count Int    @default(0)
+
+  animeGenres AnimeGenre[]
+
+  @@map("genres")
+}
+
+model AnimeGenre {
+  animeId String @map("anime_id") @db.Uuid
+  genreId Int    @map("genre_id")
+
+  anime Anime @relation(fields: [animeId], references: [id], onDelete: Cascade)
+  genre Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([animeId, genreId])
+  @@index([animeId], map: "idx_anime_genres_anime")
+  @@index([genreId], map: "idx_anime_genres_genre")
+  @@map("anime_genres")
+}
+
+model Release {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  animeId      String         @map("anime_id") @db.Uuid
+  providerId   String         @map("provider_id") @db.VarChar(64)
+  quality      ReleaseQuality
+  audioLang    String         @map("audio_lang") @db.VarChar(8)
+  subtitleLang String?        @map("subtitle_lang") @db.VarChar(8)
+  teamName     String?        @map("team_name") @db.VarChar(128)
+  isPrimary    Boolean        @default(false) @map("is_primary")
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  anime    Anime     @relation(fields: [animeId], references: [id], onDelete: Cascade)
+  episodes Episode[]
+
+  @@unique([animeId, providerId, quality, audioLang], map: "idx_releases_dedup")
+  @@index([animeId], map: "idx_releases_anime_id")
+  @@map("releases")
+}
+
+model Episode {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  releaseId    String      @map("release_id") @db.Uuid
+  number       Int         @db.SmallInt
+  title        String?     @db.VarChar(255)
+  durationSec  Int?        @map("duration_sec")
+  mediaSource  MediaSource @map("media_source")
+  mediaPath    String      @map("media_path") @db.VarChar(1024)
+  thumbnailUrl String?     @map("thumbnail_url") @db.VarChar(512)
+  isAvailable  Boolean     @default(true) @map("is_available")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  release              Release              @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  watchProgress        WatchProgress[]
+  watchPartyRooms      WatchPartyRoom[]
+  watchSessions        WatchSession[]
+  episodeWatchStatuses EpisodeWatchStatus[]
+
+  @@unique([releaseId, number], map: "idx_episodes_release_number")
+  @@index([releaseId], map: "idx_episodes_release_id")
+  @@map("episodes")
+}
+
+model WatchProgress {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  episodeId   String   @map("episode_id") @db.Uuid
+  positionSec Int      @default(0) @map("position_sec")
+  durationSec Int      @default(0) @map("duration_sec")
+  completed   Boolean  @default(false)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  episode Episode @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, episodeId], map: "idx_progress_user_episode")
+  @@index([userId, updatedAt(sort: Desc)], map: "idx_progress_user_updated")
+  @@map("watch_progress")
+}
+
+model UserList {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String     @map("user_id") @db.Uuid
+  animeId         String     @map("anime_id") @db.Uuid
+  status          ListStatus
+  score           Int?       @db.SmallInt
+  episodesWatched Int        @default(0) @map("episodes_watched") @db.SmallInt
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  anime Anime @relation(fields: [animeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, animeId], map: "idx_user_lists_user_anime")
+  @@index([userId, status], map: "idx_user_lists_user_status")
+  @@map("user_lists")
+}
+
+model Comment {
+  id         String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String            @map("user_id") @db.Uuid
+  targetType CommentTargetType @map("target_type")
+  targetId   String            @map("target_id") @db.Uuid
+  parentId   String?           @map("parent_id") @db.Uuid
+  body       String            @db.Text
+  isDeleted  Boolean           @default(false) @map("is_deleted")
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent  Comment? @relation("CommentThread", fields: [parentId], references: [id])
+  replies Comment[] @relation("CommentThread")
+
+  @@index([targetType, targetId, createdAt(sort: Desc)], map: "idx_comments_target")
+  @@index([userId], map: "idx_comments_user")
+  @@index([parentId], map: "idx_comments_parent")
+  @@map("comments")
+}
+
+model WatchPartyRoom {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hostId     String     @map("host_id") @db.Uuid
+  episodeId  String     @map("episode_id") @db.Uuid
+  title      String     @db.VarChar(128)
+  isPublic   Boolean    @default(true) @map("is_public")
+  inviteCode String?    @unique @map("invite_code") @db.VarChar(16)
+  maxMembers Int        @default(20) @map("max_members") @db.SmallInt
+  status     RoomStatus @default(waiting)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  endedAt    DateTime?  @map("ended_at") @db.Timestamptz
+
+  host    User         @relation("HostedRooms", fields: [hostId], references: [id])
+  episode Episode      @relation(fields: [episodeId], references: [id])
+  members RoomMember[]
+
+  @@index([isPublic, status], map: "idx_wp_rooms_public")
+  @@index([hostId], map: "idx_wp_rooms_host")
+  @@map("watch_party_rooms")
+}
+
+model RoomMember {
+  roomId   String      @map("room_id") @db.Uuid
+  userId   String      @map("user_id") @db.Uuid
+  role     MemberRole  @default(viewer)
+  joinedAt DateTime    @default(now()) @map("joined_at") @db.Timestamptz
+  leftAt   DateTime?   @map("left_at") @db.Timestamptz
+
+  room WatchPartyRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, userId])
+  @@index([userId], map: "idx_room_members_user")
+  @@map("room_members")
+}
+
+model Conversation {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  participant1  String   @map("participant_1") @db.Uuid
+  participant2  String   @map("participant_2") @db.Uuid
+  lastMessageAt DateTime? @map("last_message_at") @db.Timestamptz
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user1    User      @relation("Participant1", fields: [participant1], references: [id])
+  user2    User      @relation("Participant2", fields: [participant2], references: [id])
+  messages Message[]
+
+  @@unique([participant1, participant2], map: "idx_conversations_pair")
+  @@index([participant1, lastMessageAt(sort: Desc)], map: "idx_conversations_p1")
+  @@index([participant2, lastMessageAt(sort: Desc)], map: "idx_conversations_p2")
+  @@map("conversations")
+}
+
+model Message {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String      @map("conversation_id") @db.Uuid
+  senderId       String      @map("sender_id") @db.Uuid
+  body           String      @db.Text
+  type           MessageType @default(text)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  conversation Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User            @relation(fields: [senderId], references: [id])
+  statuses     MessageStatus[]
+
+  @@index([conversationId, createdAt(sort: Desc)], map: "idx_messages_conversation")
+  @@map("messages")
+}
+
+model MessageStatus {
+  messageId   String    @map("message_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  deliveredAt DateTime? @map("delivered_at") @db.Timestamptz
+  readAt      DateTime? @map("read_at") @db.Timestamptz
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@id([messageId, userId])
+  @@map("message_status")
+}
+
+model Notification {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String    @db.VarChar(64)
+  payload   Json      @default("{}") @db.JsonB
+  isRead    Boolean   @default(false) @map("is_read")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt(sort: Desc)], map: "idx_notifications_user")
+  @@map("notifications")
+}
+
+model ModerationLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  moderatorId String   @map("moderator_id") @db.Uuid
+  action      String   @db.VarChar(64)
+  targetType  String   @map("target_type") @db.VarChar(32)
+  targetId    String   @map("target_id") @db.Uuid
+  reason      String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  moderator User @relation(fields: [moderatorId], references: [id])
+
+  @@index([targetType, targetId], map: "idx_modlogs_target")
+  @@index([moderatorId, createdAt(sort: Desc)], map: "idx_modlogs_moderator")
+  @@map("moderation_logs")
+}
+
+model RecommendationSignal {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String     @map("user_id") @db.Uuid
+  signalType SignalType @map("signal_type")
+  animeId    String     @map("anime_id") @db.Uuid
+  value      Decimal    @db.Decimal(5, 2)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  anime Anime @relation(fields: [animeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_recsignals_user")
+  @@index([animeId], map: "idx_recsignals_anime")
+  @@map("recommendation_signals")
+}
+
+model ProviderCache {
+  providerId String   @map("provider_id") @db.VarChar(64)
+  cacheKey   String   @map("cache_key") @db.VarChar(512)
+  data       Json     @db.JsonB
+  cachedAt   DateTime @default(now()) @map("cached_at") @db.Timestamptz
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz
+
+  @@id([providerId, cacheKey])
+  @@index([expiresAt], map: "idx_provider_cache_expires")
+  @@map("provider_cache")
+}
+
+model AnimeSimilarity {
+  animeId1 String  @map("anime_id_1") @db.Uuid
+  animeId2 String  @map("anime_id_2") @db.Uuid
+  score    Decimal @db.Decimal(5, 4)
+
+  anime1 Anime @relation("SimilarityFrom", fields: [animeId1], references: [id], onDelete: Cascade)
+  anime2 Anime @relation("SimilarityTo", fields: [animeId2], references: [id], onDelete: Cascade)
+
+  @@id([animeId1, animeId2])
+  @@index([animeId1, score(sort: Desc)], map: "idx_anime_sim_1")
+  @@map("anime_similarity")
+}
+
+// ─── Phase 9: Watch Sessions + XP ──────────────────────────────────────────
+
+model WatchSession {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId              String   @map("user_id") @db.Uuid
+  animeId             String   @map("anime_id") @db.Uuid
+  episodeId           String   @map("episode_id") @db.Uuid
+  startedAt           DateTime @default(now()) @map("started_at") @db.Timestamptz
+  endedAt             DateTime? @map("ended_at") @db.Timestamptz
+  durationSec         Int?     @map("duration_sec")
+  maxPositionSec      Int      @default(0) @map("max_position_sec")
+  watchedSecEstimate  Int      @default(0) @map("watched_sec_estimate")
+  heartbeatCount      Int      @default(0) @map("heartbeat_count") @db.SmallInt
+  pauseCount          Int      @default(0) @map("pause_count") @db.SmallInt
+  seekCount           Int      @default(0) @map("seek_count") @db.SmallInt
+  seekForwardSec      Int      @default(0) @map("seek_forward_sec")
+  seekBackwardSec     Int      @default(0) @map("seek_backward_sec")
+  tabActiveRatio      Decimal  @default(0) @map("tab_active_ratio") @db.Decimal(3, 2)
+  endedNormally       Boolean  @default(false) @map("ended_normally")
+  playbackRate        Decimal  @default(1.0) @map("playback_rate") @db.Decimal(3, 2)
+  sourceProvider      String?  @map("source_provider") @db.VarChar(32)
+  confidenceScore     Int      @default(0) @map("confidence_score") @db.SmallInt
+  watchStatus         String   @default("in_progress") @map("watch_status") @db.VarChar(16)
+  xpGiven             Int      @default(0) @map("xp_given") @db.SmallInt
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  anime   Anime   @relation(fields: [animeId], references: [id], onDelete: Cascade)
+  episode Episode @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  episodeWatchStatuses EpisodeWatchStatus[]
+
+  @@index([userId, episodeId, startedAt(sort: Desc)], map: "idx_ws_user_episode")
+  @@index([userId, startedAt(sort: Desc)], map: "idx_ws_user_date")
+  @@map("watch_sessions")
+}
+
+model EpisodeWatchStatus {
+  userId    String   @map("user_id") @db.Uuid
+  episodeId String   @map("episode_id") @db.Uuid
+  status    String   @db.VarChar(16)
+  xpGiven   Int      @default(0) @map("xp_given") @db.SmallInt
+  sessionId String?  @map("session_id") @db.Uuid
+  watchedAt DateTime @default(now()) @map("watched_at") @db.Timestamptz
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  episode Episode      @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  session WatchSession? @relation(fields: [sessionId], references: [id])
+
+  @@id([userId, episodeId])
+  @@index([userId, watchedAt(sort: Desc)], map: "idx_ews_user")
+  @@map("episode_watch_status")
+}
+
+model UserStatDaily {
+  userId           String @map("user_id") @db.Uuid
+  date             DateTime @db.Date
+  episodesVerified Int    @default(0) @map("episodes_verified") @db.SmallInt
+  episodesManual   Int    @default(0) @map("episodes_manual") @db.SmallInt
+  minutesVerified  Int    @default(0) @map("minutes_verified")
+  minutesManual    Int    @default(0) @map("minutes_manual")
+  xpEarned         Int    @default(0) @map("xp_earned") @db.SmallInt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, date])
+  @@index([userId, date(sort: Desc)], map: "idx_usd_user_date")
+  @@map("user_stats_daily")
+}
+
+model XpLog {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  amount    Int      @db.SmallInt
+  reason    String   @db.VarChar(64)
+  refId     String?  @map("ref_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_xp_user_date")
+  @@map("xp_logs")
+}
+
+model UserLevel {
+  userId    String   @id @map("user_id") @db.Uuid
+  totalXp   Int      @default(0) @map("total_xp")
+  level     Int      @default(1) @map("level") @db.SmallInt
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_levels")
+}
